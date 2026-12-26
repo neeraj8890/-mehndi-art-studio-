@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mehndi Art Studio 2026</title>
-<script src="/socket.io/socket.io.js"></script>
+<script src="https://socket.io"></script>
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#fff5f5;color:#333}
 #mehndi-screen{padding:15px;text-align:center}
 .header{background:#800020;color:#fff;padding:15px;font-size:22px;font-weight:700;user-select:none;cursor:pointer;border-radius:8px}
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-top:20px}
-.card{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.12)}
-.card img{width:100%;height:190px;object-fit:cover;background:#f8e1e4}
-.card p{margin:10px;font-weight:700;color:#800020;font-size:14px}
+.card{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.12);padding-bottom:8px}
+.art-box{width:100%;height:170px;display:flex;align-items:center;justify-content:center;background:#fdf0d5}
+.card p{margin:10px 5px 4px;font-weight:700;color:#800020;font-size:14px}
 #pin-box{display:none;position:fixed;top:35%;left:50%;transform:translate(-50%,-50%);background:#fff;padding:25px;border-radius:12px;box-shadow:0 5px 20px rgba(0,0,0,.4);z-index:100;text-align:center;width:260px}
 #pin-box input{padding:10px;font-size:16px;width:80%;text-align:center;margin-bottom:12px;border:1px solid #ccc;border-radius:6px}
 #pin-box button{padding:10px 20px;background:#800020;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700}
@@ -28,8 +28,6 @@ body{font-family:Arial,sans-serif;margin:0;background:#fff5f5;color:#333}
 .input-area{display:flex;padding:10px;background:#f0f0f0;align-items:center;gap:8px}
 .input-area input[type=text]{flex:1;padding:11px 15px;border-radius:25px;border:1px solid #ccc;outline:0;font-size:15px}
 .send-btn{background:#075e54;color:#fff;border:none;padding:11px 18px;border-radius:25px;cursor:pointer;font-weight:700}
-#call-container{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:200}
-#close-call{position:absolute;top:15px;right:15px;background:#d9534f;color:#fff;border:none;padding:10px 16px;border-radius:6px;z-index:201;cursor:pointer;font-weight:700}
 </style>
 </head>
 <body>
@@ -60,21 +58,19 @@ body{font-family:Arial,sans-serif;margin:0;background:#fff5f5;color:#333}
 <button class="send-btn" onclick="sendMsg()">Send</button>
 </div>
 </div>
-<div id="call-container">
-<button id="close-call" onclick="endCall()">End Call</button>
-<iframe id="jitsi-frame" allow="camera; microphone; fullscreen; display-capture; autoplay" style="width:100%;height:100%;border:none"></iframe>
-</div>
 <script>
-const mehndiList=[
-"Bridal Full Hand Art","Arabic Floral Design","Minimal Finger Mehndi","Festive Special Pattern",
-"Rajasthani Dulhan Art","Mandala Palm Style","Modern Back Hand","Royal Karwa Chauth Design"
+const patterns=[
+{title:"Bridal Mandala Art",bg:"#fce4ec",stroke:"#880e4f",r1:55,r2:35,r3:15},
+{title:"Arabic Floral Style",bg:"#fff3e0",stroke:"#e65100",r1:60,r2:40,r3:20},
+{title:"Rajasthani Dulhan",bg:"#f3e5f5",stroke:"#4a148c",r1:50,r2:30,r3:12},
+{title:"Festive Lotus Pattern",bg:"#e8f5e9",stroke:"#1b5e20",r1:58,r2:38,r3:18},
+{title:"Minimal Finger Art",bg:"#fff8e1",stroke:"#b71c1c",r1:52,r2:28,r3:10},
+{title:"Royal Karwa Chauth",bg:"#fbe9e7",stroke:"#bf360c",r1:62,r2:42,r3:22}
 ];
 function loadRandomMehndi(){
 const g=document.getElementById('mehndi-gallery');g.innerHTML='';
-const seed=Math.floor(Math.random()*1000);
-[...mehndiList].sort(()=>.5-Math.random()).slice(0,4).forEach((title,idx)=>{
-const imgUrl="https://loremflickr.com"+(seed+idx);
-g.innerHTML+=`<div class="card"><img src="${imgUrl}" alt="${title}"><p>${title}</p></div>`;
+[...patterns].sort(()=>.5-Math.random()).slice(0,4).forEach(p=>{
+g.innerHTML+=`<div class="card"><div class="art-box" style="background:${p.bg}"><svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="${p.r1}" fill="none" stroke="${p.stroke}" stroke-width="3" stroke-dasharray="6,4"/><circle cx="70" cy="70" r="${p.r2}" fill="none" stroke="${p.stroke}" stroke-width="4"/><circle cx="70" cy="70" r="${p.r3}" fill="${p.stroke}"/><path d="M70 10 L70 130 M10 70 L130 70 M28 28 L112 112 M112 28 L28 112" stroke="${p.stroke}" stroke-width="1.5" opacity="0.6"/></svg></div><p>${p.title}</p></div>`;
 });
 }
 loadRandomMehndi();
@@ -113,12 +109,10 @@ if(isImg){const img=document.createElement('img');img.src=c;d.appendChild(img)}e
 const box=document.getElementById('messages');box.appendChild(d);box.scrollTop=box.scrollHeight;
 }
 function startCall(isVid){
-const domain="meet.jit.si",room="MehndiArtPrivateRoomNeeiya2026";
+const r="MehndiArtPrivateRoomNeeiya2026";
 const cfg=isVid?"#config.prejoinPageEnabled=false":"#config.startWithVideoMuted=true&config.prejoinPageEnabled=false";
-document.getElementById('jitsi-frame').src="https://"+domain+"/"+room+cfg;
-document.getElementById('call-container').style.display='block';
+window.open("https://jit.si"+r+cfg,"_blank");
 }
-function endCall(){document.getElementById('jitsi-frame').src="";document.getElementById('call-container').style.display='none'}
 </script>
 </body>
 </html>
