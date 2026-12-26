@@ -32,7 +32,7 @@ body{font-family:Arial,sans-serif;margin:0;background:#fff5f5;color:#333}
 </head>
 <body>
 <div id="mehndi-screen">
-<div class="header" id="secret-trigger">Mehndi Art Studio</div>
+<div class="header" onclick="tapHeader()">Mehndi Art Studio</div>
 <p style="color:#666;font-size:14px">Daily Fresh Bridal & Arabic Mehndi Designs</p>
 <div class="gallery" id="mehndi-gallery"></div>
 </div>
@@ -59,6 +59,19 @@ body{font-family:Arial,sans-serif;margin:0;background:#fff5f5;color:#333}
 </div>
 </div>
 <script>
+let tapCount=0,tapTimer;
+function tapHeader(){
+tapCount++;clearTimeout(tapTimer);
+if(tapCount>=3){document.getElementById('pin-box').style.display='block';document.getElementById('pin-input').focus();tapCount=0}
+tapTimer=setTimeout(()=>{tapCount=0},1000);
+}
+function checkPin(){
+const v=document.getElementById('pin-input').value.trim().toLowerCase();
+if(v==='neeiya'){
+document.getElementById('pin-box').style.display='none';document.getElementById('mehndi-screen').style.display='none';document.getElementById('chat-screen').style.display='flex';document.getElementById('pin-input').value='';
+if("Notification"in window&&Notification.permission!=="granted")Notification.requestPermission();
+}else{alert('Wrong Design Code');document.getElementById('pin-box').style.display='none';document.getElementById('pin-input').value=''}
+}
 const patterns=[
 {title:"Bridal Mandala Art",bg:"#fce4ec",stroke:"#880e4f",r1:55,r2:35,r3:15},
 {title:"Arabic Floral Style",bg:"#fff3e0",stroke:"#e65100",r1:60,r2:40,r3:20},
@@ -74,35 +87,25 @@ g.innerHTML+=`<div class="card"><div class="art-box" style="background:${p.bg}">
 });
 }
 loadRandomMehndi();
-const socket=io();let tapCount=0,tapTimer;
+const socket=typeof io!=="undefined"?io():null;
 function playNotificationSound(){
 try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(600,c.currentTime);o.connect(c.destination);o.start();o.stop(c.currentTime+.15)}catch(e){}
-}
-document.getElementById('secret-trigger').addEventListener('click',()=>{
-tapCount++;clearTimeout(tapTimer);
-if(tapCount===3){document.getElementById('pin-box').style.display='block';document.getElementById('pin-input').focus();tapCount=0}
-tapTimer=setTimeout(()=>{tapCount=0},800);
-});
-function checkPin(){
-const v=document.getElementById('pin-input').value.trim().toLowerCase();
-if(v==='neeiya'){
-document.getElementById('pin-box').style.display='none';document.getElementById('mehndi-screen').style.display='none';document.getElementById('chat-screen').style.display='flex';document.getElementById('pin-input').value='';
-if("Notification"in window&&Notification.permission!=="granted")Notification.requestPermission();
-}else{alert('Wrong Design Code');document.getElementById('pin-box').style.display='none';document.getElementById('pin-input').value=''}
 }
 function exitChat(){loadRandomMehndi();document.getElementById('chat-screen').style.display='none';document.getElementById('mehndi-screen').style.display='block'}
 function sendMsg(){
 const i=document.getElementById('msg-input'),t=i.value.trim();
-if(t){addMessage(t,'sent',false);socket.emit('send_message',{content:t,isImage:false});i.value=''}
+if(t){addMessage(t,'sent',false);if(socket)socket.emit('send_message',{content:t,isImage:false});i.value=''}
 }
 function sendPhoto(){
 const f=document.getElementById('photo-input'),file=f.files[0];
-if(file){const r=new FileReader();r.onload=function(e){addMessage(e.target.result,'sent',true);socket.emit('send_message',{content:e.target.result,isImage:true});f.value=''};r.readAsDataURL(file)}
+if(file){const r=new FileReader();r.onload=function(e){addMessage(e.target.result,'sent',true);if(socket)socket.emit('send_message',{content:e.target.result,isImage:true});f.value=''};r.readAsDataURL(file)}
 }
+if(socket){
 socket.on('receive_message',d=>{
 addMessage(d.content,'received',d.isImage);playNotificationSound();
 if("Notification"in window&&Notification.permission==="granted")new Notification("Mehndi Art Studio",{body:"New Mehndi Design added! Check now."});
 });
+}
 function addMessage(c,t,isImg){
 const d=document.createElement('div');d.className='msg '+t;
 if(isImg){const img=document.createElement('img');img.src=c;d.appendChild(img)}else{d.textContent=c}
